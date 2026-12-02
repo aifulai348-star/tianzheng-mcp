@@ -1,10 +1,15 @@
-﻿.venv/
+.venv/
 .state/
 __pycache__/
 *.egg-info/
 outputs/
 tmp*/
 _tmp/
+diagnostics/
+evidence/
+intel/
+tools/
+orca/
 pip-*
 *.pyc
 .pytest_cache/

@@ -3,7 +3,7 @@ from tz_mcp.prompts import classify, waiting, answer, summarize
 
 
 class PromptTests(unittest.TestCase):
-    """用例取自 intel/raw/天正交互提示语.txt 的真实行；构造用例单独标注（corpus 里没有）。"""
+    """用例覆盖常见天正与 AutoCAD 交互提示语；构造用例单独标注。"""
 
     # ---- 选择
     def test_select_prompt(self):
@@ -78,9 +78,7 @@ class PromptTests(unittest.TestCase):
             self.assertFalse(waiting(line), line)
 
     def test_autocad_native_validation_error(self):
-        # 这两条是 AutoCAD 自己的校验消息，不在天正语料里（prompts.json 实测 0 条），
-        # 来自真机日志 diagnostics/completion-probes-20261117-192439 与 wall-call-raw-20261117-183021。
-        # 回归：早先版本把它们判成 point（因为「角点」在取点词表里）。
+        # AutoCAD 原生输入校验消息；早期版本曾误判为 point。
         for line in ('需要二维角点或选项关键字。', '需要点或选项关键字。'):
             i = classify(line)
             self.assertEqual('error', i['kind'], line)

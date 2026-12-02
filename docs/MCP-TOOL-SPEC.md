@@ -1,8 +1,7 @@
 # MCP 工具调用规范（v1.0.1 候选）
 
 面向要调用这套能力的人（或 Agent）。写的是**现在真实行为**，不是设计意图；每条状态转换、
-每个错误串都有实测或离线 mock 支撑。既有真机记录见 `docs/FAIL-E2E-20261120.md`、
-`docs/LIVE-E2E-20261119.md`；v1.0.1 关闭/读回的真机范围见
+每个错误串都有实测或离线 mock 支撑。v1.0.1 关闭/读回的真机范围见
 internal acceptance report，未覆盖边界只有离线 mock 覆盖；
 分页发现 `document.list` 的真机范围见
 internal acceptance report，负路径仍只有离线覆盖；
@@ -203,7 +202,7 @@ v1.0.1 还明确包括：读回时 `Documents.Open` 是否生效不明、返回�
 
 ### 4.1 实测行为补充（`wall.create` / `opening.create` / `column.create` / `stair.rect_create`）
 
-以下为 2026-11-21 复式户型 179 步实战复刻（`C:/CADWorkspace/户型复刻_20261121`）验证并并入主线的稳定行为：
+以下为 2026-11-21 复式户型 179 步实战复刻验证并并入主线的稳定行为：
 
 - **`wall.create` 跨墙分段多句柄返回**：当新墙沿 Axis 穿过既有墙体被天正自动打断为共线多段时，`select_wall_segments` 会在单段匹配失败后验证所有共线片段是否无间断铺满请求区间 `[low, high]`，若连续覆盖则按顺序在 `handles` 与 `entities` 中返回全部段句柄（并将每一段均登记到 `created_walls` 供后续 `wall.split` 使用），不再误报 `OutcomeUnknown`。
 - **`column.create` 视图平滑过渡保护**：插入柱前固定设置 `VTENABLE=0` 并在动态兼容视口外框（至少覆盖 `[-2000, -2000]` 至 `[31300, 15200]`，若目标柱点超出则自动外扩 2000 mm）下执行，防止平滑缩放动画期间点击落入上一帧视口中心。
@@ -244,7 +243,7 @@ v1.0.1 还明确包括：读回时 `Documents.Open` 是否生效不明、返回�
   - **前置校验**：仅允许 `TDbOpening`；通过全量 DXF `330`（`entity_wall_hosts`）解析出唯一 `TCH_WALL` 宿主并提取墙轴框架，严格约束 `delta` 必须沿宿主墙方向（垂直/水平偏移容差 `1e-6`），目标位置左右边缘须距墙端至少 `10.0 mm` 且不得与同墙其他洞口重叠（`10.0 mm` 保护净距）。
   - **执行与后验**：下发原子 LISP `_.MOVE` 后，断言句柄集不变、DXF 组码 `10` 插入点平移误差 `<= 0.5 mm`、`Width`/`Height`/`Rotation` 不变（`<= 0.01`）、唯一 `TCH_WALL` DXF `330` 宿主仍为原墙句柄、且所有墙体 `HoleArea` 变化 `<= 0.02 m²`；任一偏差均抛 `OutcomeUnknown`。
 
-### 4.4 原生实体平移与旋转（`pending_live`）
+### 4.4 原生实体平移与旋转（`verified_live`）
 
 `entity.move` 和 `entity.rotate` 支持 `AcDbText`、`AcDbPolyline`、`AcDbLine`、`AcDbCircle` 和 `AcDbArc`。`delta` 与 `base_point` 接受二维或 Z 为 0 的三维坐标。两个操作均在写入前校验文档和句柄归属，并拒绝天正墙、柱、门窗等非白名单类型。
 
@@ -383,11 +382,11 @@ internal acceptance report）：只凭 DWG 路径，
 - 目标实例：`TZ_CAD_PID` 固定要驱动的 CAD 进程；多实例时必须设，否则 worker 拒绝启动。
 - `worker once`：跑完当前队列就退出，适合脚本化验证；`worker run`：常驻轮询，等 `stop`。
 - 停止闸：`.state/stop` 存在时 worker 起来会**消费并删除**它再退出；生产上那份是人留下的停止标记。
-- 生产库与测试库必须分开：测试一律 `TZ_STATE=_tmp/...`，不要指向 `.state`。
+- 生产库与测试库必须分开：测试一律通过 `TZ_STATE` 指向独立临时目录，不要指向 `.state`。
 
 ## 7. 已知限制
 
-1. 门窗只验证了 `普通门` 与 `普通窗`；防火门/卷帘/人防门等其它类型未验证（见 `docs/OPENING-WINDOW-20261120.md`）。
+1. 门窗只验证了 `普通门` 与 `普通窗`；防火门/卷帘/人防门等其它类型未验证。
 2. 直线梯 `stair.create`（`TLStair`）仍是历史证据，未真机验证；双跑矩形梯 `stair.rect_create` 与坡屋顶 `roof.create` 均已真机验证。
 3. 轴线在本版天正是 `DOTE` 层普通 `LINE`，没有 `TDbAxis` 对象；验收要数线，不是数对象。
 4. COM 只连第一个 AutoCAD 实例 → 单实例或用 `TZ_CAD_PID`。
